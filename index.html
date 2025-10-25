@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AppMIP - Mosca minadora em tomate</title>
+	<link rel="icon" type="image/png" href="https://i.imgur.com/KLzV83f.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #4CAF50; --primary-hover: #45a049;
+            --header-gradient: linear-gradient(135deg, #2e7d32 0%, #388e3c 100%);
+            --card-bg: #ffffff; --body-bg: #f4f6f8; --text-color: #333; --text-light: #555;
+            --border-color: #e0e0e0; --shadow-color: rgba(0, 0, 0, 0.08); --success-color: #2e7d32;
+            --error-color: #d32f2f; --warning-color: #f57c00; --input-bg: #f0f0f0;
+            --edit-color: #ff9800; --edit-hover: #f57c00;
+        }
+        body { font-family: 'Roboto', sans-serif; margin: 0; background-color: var(--body-bg); color: var(--text-color); line-height: 1.6; }
+        
+        .container { width: 90%; max-width: 800px; margin: 2rem auto; }
+        .screen { display: none; }
+        .card { background-color: var(--card-bg); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px var(--shadow-color); margin-bottom: 2rem; }
+        .card h2 { margin-top: 0; font-weight: 500; color: var(--success-color); }
+        .header { background: var(--header-gradient); color: white; padding: 1.5rem 0; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .header h1 { margin: 0; font-size: 2.2rem; }
+        .header .sub-heading { margin: 0.2rem 0; font-size: 1.1rem; font-weight: 300; opacity: 0.9; }
+        .button { display: block; width: 100%; background: var(--primary-color); color: white; padding: 15px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; border: none; cursor: pointer; text-align: center; margin-top: 1.5rem; transition: all 0.3s; }
+        .button:hover { background-color: var(--primary-hover); transform: translateY(-2px); }
+        .footer { background-color: #333; color: white; text-align: center; padding: 1.5rem 0; }
+        .back-link { margin-top: 1rem; display: inline-block; cursor: pointer; color: var(--primary-color); font-weight: 500; text-decoration: none; }
+        .back-link:hover { text-decoration: underline; }
+	
+	/*Pagina lingua */
+        #language-selection-screen { display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .language-container { text-align: center; padding: 40px 50px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); transform: scale(0); animation: pop-in 0.5s forwards ease-out; background-color: var(--card-bg); }
+        @keyframes pop-in { to { transform: scale(1); } }
+        .language-option img { width: 80px; height: auto; border-radius: 50%; box-shadow: 0 4px 10px var(--shadow-color); transition: box-shadow 0.3s ease; }
+        .language-option:hover img { box-shadow: 0 6px 15px rgba(76, 175, 80, 0.2); }
+        .language-selector { display: flex; flex-wrap: wrap; justify-content: center; gap: 25px; margin-top: 20px;}
+        .language-option { text-decoration: none; color: var(--text-light); font-weight: 500; transition: transform 0.3s ease, color 0.3s ease; display: flex; flex-direction: column; align-items: center; }
+         .language-option span { margin-top: 8px; }
+        .language-option:hover { transform: translateY(-5px); color: var(--primary-color); }
+
+        /* Calculo*/
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-light); }
+        .form-group input, .form-group select { width: 100%; padding: 14px; border: 1px solid var(--border-color); border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        #error-message { display: none; margin-top: 1.5rem; padding: 1.0rem; border-radius: 8px; font-size: 1rem; text-align: center; font-weight: bold; background-color: #ffcdd2 !important; border: 2px solid var(--error-color) !important; color: var(--error-color) !important; }
+        fieldset { border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
+        
+        /* Amostragem */
+        #sampling-list { display: flex; flex-direction: column; gap: 12px; margin-top: 1.5rem; max-height: 40vh; overflow-y: auto; padding: 5px; }
+        .sample-row { display: flex; align-items: center; gap: 10px; }
+        .sample-row span { font-weight: 500; font-size: 1.1rem; color: var(--text-light); width: 30px; text-align: right; }
+        .sample-row input { flex-grow: 1; border: none; background-color: var(--input-bg); color: var(--text-color); border-radius: 25px; padding: 12px 18px; font-size: 1.1rem; text-align: center; }
+        .sample-row input.completed { background-color: var(--success-color); color: white; font-weight: bold; }
+        .button-container { display: flex; gap: 5px; }
+        .button-small { padding: 8px 12px; font-size: 0.9rem; border-radius: 20px; min-width: 90px; }
+        .button-correct { background-color: var(--edit-color); }
+        .button-correct:hover { background-color: var(--edit-hover); }
+        .button-reset { background-color: var(--text-light); color: white; }
+        .button-reset:hover { background-color: #333; transform: translateY(-2px); }
+        #decision-area { padding: 1.5rem; border-radius: 8px; font-size: 1.8rem; text-align: center; font-weight: bold; margin-top: 1.5rem; }
+        .decision-control { background-color: #ffcdd2; color: var(--error-color); }
+        .decision-nocontrol { background-color: #c8e6c9; color: var(--success-color); }
+        .decision-continue { background-color: #ffecb3; color: var(--warning-color); }
+        #stats-area { text-align: center; color: var(--text-light); font-size: 1.2rem; font-weight: 500; margin-top: 1rem; min-height: 1.2em; }
+
+        @media (max-width: 600px) {
+            body {
+                font-size: 15px; 
+            }
+            .container {
+                width: 95%; 
+                margin: 1rem auto;
+            }
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            .card {
+                padding: 1.5rem 1rem; 
+            }
+            .language-container {
+                padding: 30px 20px;
+            }
+            .language-option img {
+                width: 70px; 
+            }
+            #decision-area {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="language-selection-screen" class="screen">
+        <div class="language-container">
+            <h1>Selecione o seu idioma <br> Select your language <br> Seleccione su idioma <br> 选择你的语言 <br> अपनी भाषा चुनें</h1>
+            <div class="language-selector">
+                <a href="#" class="language-option" data-lang="pt"><img src="https://flagcdn.com/w160/br.png" alt="Bandeira do Brasil"><span>Português</span></a>
+                <a href="#" class="language-option" data-lang="en"><img src="https://flagcdn.com/w160/us.png" alt="Bandeira dos EUA"><span>English</span></a>
+                <a href="#" class="language-option" data-lang="es"><img src="https://flagcdn.com/w160/es.png" alt="Bandeira da Espanha"><span>Español</span></a>
+                <a href="#" class="language-option" data-lang="zh"><img src="https://flagcdn.com/w160/cn.png" alt="Bandeira da China"><span>中文</span></a> 
+                <a href="#" class="language-option" data-lang="hi"><img src="https://flagcdn.com/w160/in.png" alt="Bandeira da Índia"><span>हिन्दी</span></a> 
+            </div>
+        </div>
+    </div>
+
+	<div id="calculator-screen" class="screen">
+	<header class="header">
+    <img id="header-logo" src="https://i.imgur.com/jRbFaGJ.png" alt="Logo" width="400">
+    	<div class="header-text">
+        <h1 id="calc-main-title">Mosca minadora tomate</h1>
+        <p id="calc-subtitle" class="sub-heading">Cálculo do NDE para amostragem</p>
+    	</div>
+	</header>
+
+        <main class="main-content container">
+            <section class="card">
+                <h2 id="form-title"></h2>
+                <form id="nde-form">
+                    <fieldset>
+                        <div class="form-group"><label for="tipo_producao" id="yield-label"></label><select id="tipo_producao" name="tipo_producao"><option id="yield-option-system" value="media"></option><option id="yield-option-manual" value="manual"></option></select><input type="number" id="producao" name="producao" style="display:none; margin-top: 10px;"></div>
+                        <div class="form-group"><label for="tipo_preco" id="price-label"></label><select id="tipo_preco" name="tipo_preco"><option id="price-option-system" value="media"></option><option id="price-option-manual" value="manual"></option></select><input type="number" id="preco_saca" name="preco_saca" step="0.01" style="display:none; margin-top: 10px;"></div>
+                        
+                        <div class="form-group"><label for="tecnologia" id="tech-label"></label>
+                            <select id="tecnologia" name="tecnologia" required>
+                                <option id="tech-option-select" value="" disabled selected></option>
+                                <option id="tech-option-manual" value="manual">Manual</option>
+                                <option id="tech-option-trator" value="trator">Trator</option>
+                                <option id="tech-option-aviao" value="aviao">Avião</option>
+                                <option id="tech-option-drone" value="drone">Drone</option>
+                            </select>
+                        </div>
+                    </fieldset>
+                    <button type="button" class="button" id="main-action-button"></button>
+                </form>
+                <div id="error-message"></div>
+            </section>
+            <section class="card">
+                <h2 id="info-title"></h2>
+                <p id="info-text" style="text-align: justify;"></p>
+            </section>
+
+                    <section class="card">
+                <div class="info-section">
+                    <h2 id="info-sampling-title"></h2>
+                    <p id="info-sampling-text" style="text-align: justify;"></p>
+                </div>
+            </section>
+            <div style="text-align: center;"><a href="#" id="back-to-lang-select" class="back-link"></a></div>
+        </main>
+    </div>
+
+    <div id="sequential-sampling-screen" class="screen">
+        <header class="header"><h1 id="seq-main-title"></h1></header>
+        <main class="container">
+            <section class="card">
+                <h2 id="seq-sampling-title"></h2>
+                <p id="seq-info-text"></p>
+                <div id="sampling-list"></div>
+                <div id="decision-area"></div>
+                <div id="stats-area"></div>
+                <button type="button" class="button button-reset" id="reset-btn" style="margin-top:2rem"></button>
+            </section>
+            <section class="card">
+                <h2 id="seq-chart-title"></h2>
+                <canvas id="samplingChart"></canvas>
+            </section>
+            <div style="text-align: center;"><a href="#" id="back-to-calculator" class="back-link"></a></div>
+        </main>
+    </div>
+
+    <footer class="footer"><div class="container"><p id="footer-text"></p></div></footer>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- ESTADO GLOBAL E TRADUÇÕES ---
+        const appState = { nde: null, lang: 'pt' };
+        
+        const translations = {
+            'pt': {
+                calcMainTitle: '', calcSubtitle: ' ', formTitle: 'Cálculo do NDE', yieldLabel: 'Produtividade (caixas/ha)', 
+                yieldOptionSystem: 'Usar valor do sistema', 
+                yieldOptionManual: 'Digitar manualmente', 
+                yieldPlaceholder: 'Digite a produção em caixas/ha', 
+                priceLabel: 'Preço (R$/caixa)', 
+                priceOptionSystem: 'Usar valor do sistema', 
+                priceOptionManual: 'Digitar manualmente', pricePlaceholder: 'Digite o preço por caixa (R$)', 
+                techLabel: 'Tecnologia de aplicação', techOptionSelect: 'Selecione uma opção', 
+                techOptionManual: 'Manual', techOptionTrator: 'Trator', techOptionAviao: 'Avião', techOptionDrone: 'Drone', 
+                mainActionButton: 'Iniciar amostragem', validationError: 'Por favor, preencha todos os campos com valores válidos.', 
+                infoTitle: 'O que é o NDE?', infoText: 'O Nível de Dano Econômico (NDE) é a menor densidade em que a praga causa dano econômico.', 
+                infoSamplingTitle: 'Como fazer a amostragem?',
+                infoSamplingText: 'Divida as áreas das lavouras de tomate em talhões homogêneos. Subdividir cada talhão em 73 subáreas de tamanhos semelhantes. Em cada subárea, selecione uma planta ao acaso. Nesta planta, avalie uma folha localizada entre os terços mediano e o basal do dossel. Conte o número de minas ativas (aquelas que apresentam larvas vivas) nessa folha. Anote esse número de minas no aplicativo. Repita o procedimento nas subáreas seguintes até que o aplicativo indique se a praga deve ou não ser controlada no talhão.',
+                footerText: '© Todos os direitos reservados.', backToLangSelect: 'Voltar para seleção de idioma',
+                seqMainTitle: 'Amostragem', seqSamplingTitle: '', seqInfoText: 'Insira o número de minas/folíolo para cada planta amostrada. A decisão será recomendada assim que possível.', samplePlaceholder: 'Nº de minas', addBtn: 'Adicionar', correctBtn: 'Corrigir', resetBtn: 'Reiniciar amostragem', decisionControl: 'DECISÃO: Controlar a praga!', decisionNoControl: 'DECISÃO: Não controlar.', decisionContinue: 'Continue amostrando...', decisionMaxSamples: 'Máximo de amostras atingido. Decisão final:', seqChartTitle: 'Gráfico de Decisão', chartYAxis: 'Número Acumulado de Minas', chartXAxis: 'Número de Plantas Amostradas',
+                statsText: 'Densidade média: {avg} minas/folha',
+                savingsText: 'Economia em relação ao plano convencional: {savings}%',
+                backToCalculator: 'Voltar'
+            },
+            'en': {}, 'es': {}, 'zh': {}, 'hi': {}
+        };
+        translations.en = {...translations.pt, ...{
+            calcMainTitle: '', calcSubtitle: '', formTitle: '', yieldLabel: 'Yield (boxes/ha)', yieldOptionSystem: 'Use system value', yieldOptionManual: 'Enter manually', yieldPlaceholder: 'Enter yield in boxes/ha', priceLabel: 'Price ($/box)', priceOptionSystem: 'Use system value', priceOptionManual: 'Enter manually', pricePlaceholder: 'Enter price per box ($)', 
+            techLabel: 'Application Technology', techOptionSelect: 'Select an option', 
+            techOptionManual: 'Manual', techOptionTrator: 'Tractor', techOptionAviao: 'Airplane', techOptionDrone: 'Drone', 
+            mainActionButton: 'Start Sampling', validationError: 'Please fill all fields with valid values.', infoTitle: 'What is the EIL?', infoText: 'The Economic Damage Level (EDL) is the lowest density at which the pest causes economic damage.', 
+            infoSamplingTitle: 'How to do the sampling?',
+            infoSamplingText: 'Divide the areas of the tomato crops into homogeneous plots. Subdivide each plot into 73 sub-areas of similar sizes. In each sub-area, randomly select one plant. On this plant, evaluate a leaf located between the middle and basal thirds of the canopy. Count the number of active mines (those with live larvae) on that leaf. Record this number of mines in the application. Repeat the procedure in the following sub-areas until the application indicates whether or not the pest should be controlled in the plot.',
+            footerText: '© All rights reserved.', backToLangSelect: 'Back to language selection',
+            seqMainTitle: 'Wald Sequential Sampling', seqSamplingTitle: 'Sampling', seqInfoText: 'Enter the mines/leaflet for each plant. A decision will be recommended ASAP.', samplePlaceholder: 'Nº of mines', addBtn: 'Add', correctBtn: 'Edit', resetBtn: 'Reset sampling', decisionControl: 'DECISION: Control the pest!', decisionNoControl: 'DECISION: Do not control.', decisionContinue: 'Continue sampling...', decisionMaxSamples: 'Maximum samples. Decision:', seqChartTitle: 'Decision Chart', chartYAxis: 'Cumulative Number of Mines', chartXAxis: 'Number of Plants Sampled',
+            statsText: 'Average density: {avg} mines/leaf',
+            savingsText: 'Savings compared to conventional plan: {savings}%',
+            backToCalculator: 'Back to EIL Calculator'
+        }};
+        translations.es = {...translations.pt, ...{
+            calcMainTitle: '', calcSubtitle: '', formTitle: '', yieldLabel: 'Productividad (cajas/ha)', yieldOptionSystem: 'Usar valor del sistema', yieldOptionManual: 'Introducir manualmente', yieldPlaceholder: 'Introduzca la producción en cajas/ha', 
+            priceLabel: 'Precio (€/caja)', // Mudou para €
+            priceOptionSystem: 'Usar valor del sistema', priceOptionManual: 'Introducir manualmente', 
+            pricePlaceholder: 'Introduzca el precio por caja (€)', // Mudou para €
+            techLabel: 'Tecnología de Aplicación', techOptionSelect: 'Seleccione una opción', 
+            techOptionManual: 'Manual', techOptionTrator: 'Tractor', techOptionAviao: 'Avión', techOptionDrone: 'Drone', 
+            mainActionButton: 'Iniciar Muestreo', validationError: 'Por favor, rellene todos los campos con valores válidos.', infoTitle: '¿Qué es el NDE?', infoText: 'El nivel de daño económico (EDL) es la densidad más baja en la que la plaga causa daño económico.', 
+            infoSamplingTitle: '¿Cómo hacer el muestreo?',
+            infoSamplingText: 'Divida las áreas de los cultivos de tomate en parcelas homogéneas. Subdivida cada parcela en 73 subáreas de tamaños similares. En cada subárea, seleccione una planta al azar. En esta planta, evalúe una hoja ubicada entre los tercios medio y basal del dosel. Cuente el número de minas activas (aquellas con larvas vivas) en esa hoja. Anote este número de minas en la aplicación. Repita el procedimiento en las siguientes subáreas hasta que la aplicación indique si se debe controlar o no la plaga en la parcela.',
+            footerText: '© Todos los direitos reservados.', backToLangSelect: 'Volver a la selección de idioma',
+            seqMainTitle: 'Muestreo Secuencial de Wald', seqSamplingTitle: 'Muestreo', seqInfoText: 'Introduzca el número de minas/folíolo por cada planta. Se recomendará una decisión lo antes posible (mín. 6 muestras).', samplePlaceholder: 'Nº de minas', addBtn: 'Añadir', correctBtn: 'Corregir', resetBtn: 'Reiniciar muestreo', decisionControl: '¡DECISIÓN: Controlar la plaga!', decisionNoControl: 'DECISIÓN: No controlar.', decisionContinue: 'Continúe muestreando...', decisionMaxSamples: 'Máximo de muestras. Decisión final:', seqChartTitle: 'Gráfico de Decisión', chartYAxis: 'Número Acumulado de Minas', chartXAxis: 'Número de Plantas Muestreadas',
+            statsText: 'Densidad media: {avg} minas/hoja',
+            savingsText: 'Ahorro en comparación con el plan convencional: {savings}%',
+            backToCalculator: 'Volver a la Calculadora de NDE'
+        }};
+         // ✅ JAVASCRIPT MODIFICADO: Traduções ZH atualizadas para Yuan (元)
+        translations.zh = {...translations.pt, ...{
+            calcMainTitle: '', calcSubtitle: ' ', formTitle: '计算经济损害水平 (NDE)', yieldLabel: '产量 (箱/公顷)', 
+            yieldOptionSystem: '使用系统值', 
+            yieldOptionManual: '手动输入', 
+            yieldPlaceholder: '输入产量 (箱/公顷)', 
+            priceLabel: '价格 (元/箱)', // Mudou para 元
+            priceOptionSystem: '使用系统值', 
+            priceOptionManual: '手动输入', 
+            pricePlaceholder: '输入每箱价格 (元)', // Mudou para 元
+            techLabel: '施用技术', techOptionSelect: '选择一个选项', 
+            techOptionManual: '手动', techOptionTrator: '拖拉机', techOptionAviao: '飞机', techOptionDrone: '无人机', 
+            mainActionButton: '开始抽样', validationError: '请用有效值填写所有字段。', 
+            infoTitle: '什么是经济损害水平 (NDE)?', infoText: '经济损害水平 (NDE) 是害虫造成经济损失的最低密度。', 
+            infoSamplingTitle: '如何进行抽样?',
+            infoSamplingText: '将番茄作物的区域划分为均匀的地块。将每个地块细分为73个大小相似的子区域。在每个子区域中，随机选择一株植物。在这株植物上，评估位于冠层中部和基部三分之一之间的叶子。计算该叶片上活动性潜叶蝇隧道的数量（即有活幼虫的隧道）。在应用程序中记录此隧道数量。在随后的子区域中重复此过程，直到应用程序指示是否应在地块中控制害虫。',
+            footerText: '© 版权所有。', backToLangSelect: '返回语言选择',
+            seqMainTitle: '沃尔德序贯抽样', seqSamplingTitle: '抽样', seqInfoText: '输入每株植物的潜叶蝇隧道数/小叶。将尽快推荐决策。', samplePlaceholder: '潜叶蝇隧道数', addBtn: '添加', correctBtn: '编辑', resetBtn: '重置抽样', decisionControl: '决策：控制害虫！', decisionNoControl: '决策：不控制。', decisionContinue: '继续抽样...', decisionMaxSamples: '已达到最大样本量。最终决策：', seqChartTitle: '决策图', chartYAxis: '累计潜叶蝇隧道数', chartXAxis: '抽样植物数量',
+            statsText: '平均密度: {avg} 潜叶蝇隧道/叶',
+            savingsText: '与常规方案相比节省: {savings}%',
+            backToCalculator: '返回NDE计算器'
+        }};
+         // ✅ JAVASCRIPT MODIFICADO: Traduções HI atualizadas para Rúpia (₹)
+        translations.hi = {...translations.pt, ...{
+            calcMainTitle: '', calcSubtitle: ' ', formTitle: 'एनडीई गणना', yieldLabel: 'उपज (बक्से/हेक्टेयर)', 
+            yieldOptionSystem: 'सिस्टम मान का उपयोग करें', 
+            yieldOptionManual: 'मैन्युअल रूप से दर्ज करें', 
+            yieldPlaceholder: 'उपज दर्ज करें (बक्से/हेक्टेयर)', 
+            priceLabel: 'कीमत (₹/बॉक्स)', // Mudou para ₹
+            priceOptionSystem: 'सिस्टम मान का उपयोग करें', 
+            priceOptionManual: 'मैन्युअल रूप से दर्ज करें', 
+            pricePlaceholder: 'प्रति बॉक्स कीमत दर्ज करें (₹)', // Mudou para ₹
+            techLabel: 'अनुप्रयोग प्रौद्योगिकी', techOptionSelect: 'एक विकल्प चुनें', 
+            techOptionManual: 'मैन्युअल', techOptionTrator: 'ट्रैक्टर', techOptionAviao: 'विमान', techOptionDrone: 'ड्रोन', 
+            mainActionButton: 'नमूनाकरण शुरू करें', validationError: 'कृपया सभी फ़ील्ड मान्य मानों से भरें।', 
+            infoTitle: 'एनडीई क्या है?', infoText: 'आर्थिक क्षति स्तर (एनडीई) वह न्यूनतम घनत्व है जिस पर कीट आर्थिक क्षति का कारण बनता है।', 
+            infoSamplingTitle: 'नमूनाकरण कैसे करें?',
+            infoSamplingText: 'टमाटर की फसल के क्षेत्रों को सजातीय भूखंडों में विभाजित करें। प्रत्येक भूखंड को समान आकार के 73 उप-क्षेत्रों में विभाजित करें। प्रत्येक उप-क्षेत्र में, यादृच्छिक रूप से एक पौधा चुनें। इस पौधे पर, छतरी के मध्य और आधार तिहाई के बीच स्थित पत्ती का मूल्यांकन करें। उस पत्ती पर सक्रिय सुरंगों (जिनमें जीवित लार्वा हों) की संख्या गिनें। ऐप में सुरंगों की यह संख्या दर्ज करें। निम्नलिखित उप-क्षेत्रों में प्रक्रिया दोहराएं जब तक कि ऐप यह इंगित न कर दे कि भूखंड में कीट को नियंत्रित किया जाना चाहिए या नहीं।',
+            footerText: '© सर्वाधिकार सुरक्षित।', backToLangSelect: 'भाषा चयन पर वापस जाएं',
+            seqMainTitle: 'वाल्ड अनुक्रमिक नमूनाकरण', seqSamplingTitle: 'नमूनाकरण', seqInfoText: 'प्रत्येक पौधे के लिए सुरंग/पत्ती दर्ज करें। जल्द से जल्द एक निर्णय की सिफारिश की जाएगी।', samplePlaceholder: 'सुरंगों की संख्या', addBtn: 'जोड़ें', correctBtn: 'संपादित करें', resetBtn: 'नमूनाकरण रीसेट करें', decisionControl: 'निर्णय: कीट को नियंत्रित करें!', decisionNoControl: 'निर्णय: नियंत्रित न करें।', decisionContinue: 'नमूनाकरण जारी रखें...', decisionMaxSamples: 'अधिकतम नमूने। निर्णय:', seqChartTitle: 'निर्णय चार्ट', chartYAxis: 'संचयी सुरंगों की संख्या', chartXAxis: 'नमूनाकृत पौधों की संख्या',
+            statsText: 'औसत घनत्व: {avg} सुरंगें/पत्ती',
+            savingsText: 'पारंपरिक योजना की तुलना में बचत: {savings}%',
+            backToCalculator: 'एनडीई कैलकुलेटर पर वापस जाएं'
+        }};
+
+
+        const screens = document.querySelectorAll('.screen');
+        function showScreen(screenId) {
+            screens.forEach(s => s.style.display = 'none');
+            const screen = document.getElementById(screenId);
+            screen.style.display = (screenId === 'language-selection-screen') ? 'flex' : 'block';
+        }
+
+        function setLanguage(lang) {
+             if (!translations[lang]) {
+                 console.warn(`Tradução para o idioma "${lang}" não encontrada. Usando português como padrão.`);
+                 lang = 'pt';
+             }
+            appState.lang = lang;
+            const t = translations[lang];
+            
+            document.title = "AppMIP - Mosca minadora em tomate"; 
+            document.getElementById('calc-main-title').innerText = t.calcMainTitle;
+            document.getElementById('calc-subtitle').innerText = t.calcSubtitle;
+            document.getElementById('form-title').innerText = t.formTitle;
+            document.getElementById('yield-label').innerText = t.yieldLabel;
+            document.getElementById('yield-option-system').innerText = t.yieldOptionSystem;
+            document.getElementById('yield-option-manual').innerText = t.yieldOptionManual;
+            document.getElementById('producao').placeholder = t.yieldPlaceholder;
+            document.getElementById('price-label').innerText = t.priceLabel;
+            document.getElementById('price-option-system').innerText = t.priceOptionSystem;
+            document.getElementById('price-option-manual').innerText = t.priceOptionManual;
+            document.getElementById('preco_saca').placeholder = t.pricePlaceholder;
+            document.getElementById('tech-label').innerText = t.techLabel;
+            document.getElementById('tech-option-select').innerText = t.techOptionSelect;
+            document.getElementById('tech-option-manual').innerText = t.techOptionManual;
+            document.getElementById('tech-option-trator').innerText = t.techOptionTrator;
+            document.getElementById('tech-option-aviao').innerText = t.techOptionAviao;
+            document.getElementById('tech-option-drone').innerText = t.techOptionDrone;
+            document.getElementById('main-action-button').innerText = t.mainActionButton;
+            document.getElementById('info-title').innerText = t.infoTitle;
+            document.getElementById('info-text').innerText = t.infoText;
+		    document.getElementById('info-sampling-title').innerText = t.infoSamplingTitle; 
+		    document.getElementById('info-sampling-text').innerText = t.infoSamplingText;  
+            document.getElementById('footer-text').innerText = t.footerText;
+            document.getElementById('back-to-lang-select').innerText = t.backToLangSelect;
+            document.getElementById('seq-main-title').innerText = t.seqMainTitle;
+            document.getElementById('seq-sampling-title').innerText = t.seqSamplingTitle;
+            document.getElementById('seq-info-text').innerText = t.seqInfoText;
+            document.getElementById('reset-btn').innerText = t.resetBtn;
+            document.getElementById('seq-chart-title').innerText = t.seqChartTitle;
+            document.getElementById('back-to-calculator').innerText = t.backToCalculator;
+
+            updateCostBasedOnLanguage();
+        }
+
+        document.querySelectorAll('.language-option').forEach(option => {
+            option.addEventListener('click', (e) => {
+                e.preventDefault();
+                const langOption = e.target.closest('.language-option');
+                if (langOption) {
+                    setLanguage(langOption.dataset.lang);
+                    showScreen('calculator-screen');
+                }
+            });
+        });
+
+        const ndeForm = document.getElementById('nde-form');
+        let custo;
+
+        function updateCostBasedOnLanguage() {
+            const val = ndeForm.tecnologia.value; 
+            if (!val) { 
+                custo = undefined;
+                return;
+            }
+
+            const dollarRate = 5.50;
+            const euroRate = 6.30; 
+            const cnyRate = 0.72; // 1 CNY = 0.72 BRL
+            const inrRate = 0.06; // 1 INR = 0.06 BRL
+
+            const custosBRL = {
+                'manual': 2468.79,
+                'trator': 1963.65,
+                'aviao': 2041.57,
+                'drone': 2352.48
+            };
+            
+            let baseCusto = custosBRL[val]; 
+            
+            if (baseCusto) {
+                // Conversão condicional da moeda
+                if (appState.lang === 'en') {
+                    custo = baseCusto / dollarRate;
+                } else if (appState.lang === 'es') {
+                    custo = baseCusto / euroRate;
+                } else if (appState.lang === 'zh') {
+                    custo = baseCusto / cnyRate; 
+                } else if (appState.lang === 'hi') {
+                    custo = baseCusto / inrRate;
+                } else {
+                    custo = baseCusto; // Mantém BRL para PT e outros não definidos
+                }
+            } else {
+                custo = undefined;
+            }
+        }
+
+        ndeForm.tecnologia.addEventListener('change', updateCostBasedOnLanguage);
+        
+        ndeForm.tipo_producao.addEventListener('change', () => ndeForm.producao.style.display = (ndeForm.tipo_producao.value === 'manual') ? 'block' : 'none');
+        ndeForm.tipo_preco.addEventListener('change', () => ndeForm.preco_saca.style.display = (ndeForm.tipo_preco.value === 'manual') ? 'block' : 'none');
+        
+        // Listener atualizado com a NOVA FÓRMULA NDE
+        document.getElementById('main-action-button').addEventListener('click', () => {
+             // Usa os valores padrão do código original fornecido
+            let producao = (ndeForm.tipo_producao.value === 'manual') ? parseFloat(ndeForm.producao.value) : 3000;
+            
+            const defaultPriceBRL = 50.00; // Usa os valores padrão do código original fornecido
+            const dollarRate = 5.50;
+            const euroRate = 6.30;
+            const cnyRate = 0.72;
+            const inrRate = 0.06;
+            
+            let defaultPrice;
+            // Define preço padrão condicionalmente
+            if (appState.lang === 'en') {
+                defaultPrice = defaultPriceBRL / dollarRate;
+            } else if (appState.lang === 'es') {
+                 defaultPrice = defaultPriceBRL / euroRate;
+            } else if (appState.lang === 'zh') {
+                 defaultPrice = defaultPriceBRL / cnyRate;
+            } else if (appState.lang === 'hi') {
+                 defaultPrice = defaultPriceBRL / inrRate;
+            } else {
+                 defaultPrice = defaultPriceBRL; // PT e outros
+            }
+            
+            let preco = (ndeForm.tipo_preco.value === 'manual') ? parseFloat(ndeForm.preco_saca.value) : defaultPrice;
+
+            const errorDiv = document.getElementById('error-message');
+            
+            if (!custo || isNaN(producao) || isNaN(preco) || producao <= 0 || preco <= 0) {
+                errorDiv.innerText = translations[appState.lang].validationError;
+                errorDiv.style.display = 'block';
+                return;
+            }
+            errorDiv.style.display = 'none';
+
+            // --- NOVA FÓRMULA NDE ---
+            // Calcula a proporção de perda decimal (mantendo o fator 0.8 do código original)
+            const pp_decimal = custo / ((producao * preco) * 0.8);
+            // Converte para porcentagem
+            const pi_percent = pp_decimal * 100;
+            // Calcula o NDE usando a nova fórmula com raiz cúbica
+            appState.nde = Math.cbrt(pi_percent / 0.03274); 
+            // ------------------------
+            
+            // Adiciona uma verificação para NDE inválido
+            if (isNaN(appState.nde) || !isFinite(appState.nde)) {
+                console.error("Erro no cálculo do NDE. Verifique os valores de entrada e a fórmula.");
+                errorDiv.innerText = "Erro ao calcular o NDE. Verifique os valores.";
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            initializeSamplingScreen();
+            showScreen('sequential-sampling-screen');
+        });
+        
+        const samplingState = { samples: [] };
+        let chart;
+
+        function initializeSamplingScreen() {
+            setLanguage(appState.lang); 
+            samplingState.samples = [];
+            document.getElementById('sampling-list').innerHTML = '';
+            document.getElementById('decision-area').innerHTML = '';
+            document.getElementById('stats-area').innerHTML = '';
+            addSampleRow();
+            initializeChart(); 
+        }
+
+        function updateDecision() {
+            const sampleCount = samplingState.samples.length;
+            const cumulativeCount = samplingState.samples.reduce((sum, val) => sum + val, 0);
+            const t = translations[appState.lang];
+            
+            const { b0, s, b1 } = document.getElementById('sampling-list').dataset;
+            
+             if (b0 === undefined || s === undefined || b1 === undefined || isNaN(parseFloat(b0)) || isNaN(parseFloat(s)) || isNaN(parseFloat(b1))) {
+                 console.error("Erro: Parâmetros b0, s, b1 não definidos ou inválidos nos data attributes.");
+                 return false; 
+             }
+
+            const current_Li = parseFloat(b0) + parseFloat(s) * sampleCount;
+            const current_Ls = parseFloat(b1) + parseFloat(s) * sampleCount;
+            let decisionText = '', decisionClass = '', shouldContinue = true;
+
+            if (sampleCount < 6) { // Manteve 6 do código original
+                decisionText = `${t.decisionContinue}`; decisionClass = 'decision-continue';
+            } else if (cumulativeCount >= current_Ls) {
+                decisionText = t.decisionControl; decisionClass = 'decision-control'; shouldContinue = false;
+            } else if (cumulativeCount <= current_Li) {
+                decisionText = t.decisionNoControl; decisionClass = 'decision-nocontrol'; shouldContinue = false;
+            } else if (sampleCount >= 73) { // Manteve 73 do código original
+                const finalDecision = (cumulativeCount > (current_Li + current_Ls) / 2) ? t.decisionControl : t.decisionNoControl;
+                decisionText = `${t.decisionMaxSamples} ${finalDecision}`;
+                decisionClass = (cumulativeCount > (current_Li + current_Ls) / 2) ? 'decision-control' : 'decision-nocontrol';
+                shouldContinue = false;
+            } else {
+                decisionText = t.decisionContinue; decisionClass = 'decision-continue';
+            }
+            const decisionArea = document.getElementById('decision-area');
+            decisionArea.className = `decision-area ${decisionClass}`;
+            decisionArea.textContent = decisionText;
+            updateChart();
+
+            const statsArea = document.getElementById('stats-area');
+            if (!shouldContinue && sampleCount > 0) { 
+                const averageDensity = (cumulativeCount / sampleCount).toFixed(2);
+                const densityText = t.statsText.replace('{avg}', averageDensity);
+
+                const savings = ((73 - sampleCount) / 73) * 100; // Manteve 73 do código original
+                const savingsFormatted = savings.toFixed(2);
+                const savingsText = t.savingsText.replace('{savings}', savingsFormatted);
+                
+                statsArea.innerHTML = `<p style="margin: 0;">${densityText}</p><p style="margin: 0.5rem 0 0 0;">${savingsText}</p>`;
+
+            } else {
+                statsArea.innerHTML = ''; 
+            }
+            
+            return shouldContinue;
+        }
+        
+        function addSampleRow() {
+            if (samplingState.samples.length >= 73) return; // Manteve 73 do código original
+            const sampleNumber = samplingState.samples.length + 1;
+            const row = document.createElement('div');
+            row.className = 'sample-row';
+            row.id = `row-${sampleNumber}`;
+            const t = translations[appState.lang];
+            row.innerHTML = `<span>${sampleNumber}.</span><input type="number" step="0.1" placeholder="${t.samplePlaceholder}" id="input-${sampleNumber}"><div class="button-container"><button class="button button-small" id="add-btn-${sampleNumber}">${t.addBtn}</button><button class="button button-small button-correct" id="correct-btn-${sampleNumber}" style="display:none;">${t.correctBtn}</button></div>`;
+            document.getElementById('sampling-list').appendChild(row);
+            const input = document.getElementById(`input-${sampleNumber}`);
+            setTimeout(() => input.focus(), 100);
+            document.getElementById(`add-btn-${sampleNumber}`).addEventListener('click', () => processSample(sampleNumber));
+        }
+
+        function processSample(sampleNumber) {
+            const input = document.getElementById(`input-${sampleNumber}`);
+            const pestCount = parseFloat(input.value);
+            if (isNaN(pestCount) || pestCount < 0) { 
+                input.style.outline = '2px solid red'; 
+                setTimeout(() => { input.style.outline = 'none'; }, 2000);
+                return; 
+            }
+             input.style.outline = 'none'; 
+            if (sampleNumber > 1) { const prevBtn = document.getElementById(`correct-btn-${sampleNumber-1}`); if(prevBtn) prevBtn.style.display = 'none'; }
+            input.readOnly = true; input.classList.add('completed');
+            samplingState.samples.push(pestCount);
+            document.getElementById(`add-btn-${sampleNumber}`).style.display = 'none';
+            const correctBtn = document.getElementById(`correct-btn-${sampleNumber}`);
+            correctBtn.style.display = 'block';
+            correctBtn.addEventListener('click', () => correctLastSample(sampleNumber), { once: true });
+            if (updateDecision()) addSampleRow();
+        }
+        
+        function correctLastSample(sampleNumber) {
+            const nextRow = document.getElementById(`row-${sampleNumber + 1}`);
+            if (nextRow) nextRow.remove();
+            samplingState.samples.pop();
+            const input = document.getElementById(`input-${sampleNumber}`);
+            input.readOnly = false; input.classList.remove('completed'); input.focus();
+             input.style.outline = 'none'; 
+            document.getElementById(`add-btn-${sampleNumber}`).style.display = 'block';
+            document.getElementById(`correct-btn-${sampleNumber}`).style.display = 'none';
+            if (sampleNumber > 1) { const prevBtn = document.getElementById(`correct-btn-${sampleNumber-1}`); if (prevBtn) prevBtn.style.display = 'block';}
+            updateDecision();
+        }
+
+        function initializeChart() {
+            const t = translations[appState.lang]; 
+            const alpha = 0.10, beta = 0.10, k = 0.73; // Manteve k=0.73 do código original
+            
+            if (typeof appState.nde !== 'number' || isNaN(appState.nde) || appState.nde <= 0) {
+                console.error("Erro: NDE inválido calculado:", appState.nde);
+                const decisionArea = document.getElementById('decision-area');
+                decisionArea.className = 'decision-area decision-control'; 
+                decisionArea.textContent = t.validationError || "Erro no cálculo dos parâmetros. Verifique os valores de entrada."; 
+                 document.getElementById('sampling-list').innerHTML = ''; 
+                return; 
+            }
+
+            const m1 = appState.nde, m0 = m1 * 0.50;
+            
+            const logArgM = (m1 * (m0 + k)) / (m0 * (m1 + k));
+            const logArgSK = (m1+k) / (m0 + k);
+
+            if (logArgM <= 0 || logArgSK <= 0) {
+                 console.error("Erro: Argumento inválido para Math.log", {logArgM, logArgSK});
+                 const decisionArea = document.getElementById('decision-area');
+                 decisionArea.className = 'decision-area decision-control';
+                 decisionArea.textContent = "Erro nos cálculos internos (log). Verifique os valores."; 
+                 document.getElementById('sampling-list').innerHTML = ''; 
+                 return;
+            }
+
+            const denominator = Math.log(logArgM);
+
+             if (denominator === 0) {
+                 console.error("Erro: Denominador zero nos cálculos dos limites.");
+                 const decisionArea = document.getElementById('decision-area');
+                 decisionArea.className = 'decision-area decision-control';
+                 decisionArea.textContent = "Erro nos cálculos internos (divisão por zero). Verifique os valores."; 
+                 document.getElementById('sampling-list').innerHTML = ''; 
+                 return;
+             }
+
+            const b0 = Math.log(beta / (1-alpha)) / denominator;
+            const b1 = Math.log((1 - beta) / alpha) / denominator; 
+            const s = k * (Math.log(logArgSK) / denominator);
+            
+             if (isNaN(b0) || !isFinite(b0) || isNaN(b1) || !isFinite(b1) || isNaN(s) || !isFinite(s)) {
+                 console.error("Erro: Cálculo de b0, b1 ou s resultou inválido", {b0, b1, s});
+                 const decisionArea = document.getElementById('decision-area');
+                 decisionArea.className = 'decision-area decision-control';
+                 decisionArea.textContent = "Erro crítico nos cálculos dos limites. Verifique os valores."; 
+                 document.getElementById('sampling-list').innerHTML = ''; 
+                 return;
+             }
+
+            const list = document.getElementById('sampling-list');
+            list.dataset.b0 = b0; list.dataset.b1 = b1; list.dataset.s = s;
+
+            const ctx = document.getElementById('samplingChart').getContext('2d');
+            if (chart) chart.destroy();
+            
+            const n_values = Array.from({ length: 73 }, (_, i) => i + 1); // Manteve 73 do código original
+            const Li_values = n_values.map(n => b0 + s * n);
+            const Ls_values = n_values.map(n => b1 + s * n);
+            
+            const lsLabel = (appState.lang === 'pt') ? 'Limite Superior (Ls)' : 
+                             (appState.lang === 'en') ? 'Upper Limit (Ls)' : 
+                             (appState.lang === 'es') ? 'Límite Superior (Ls)' : 
+                             (appState.lang === 'zh') ? '上限 (Ls)' : 
+                             (appState.lang === 'hi') ? 'ऊपरी सीमा (Ls)' : 'Limite Superior (Ls)'; 
+            const liLabel = (appState.lang === 'pt') ? 'Limite Inferior (Li)' : 
+                             (appState.lang === 'en') ? 'Lower Limit (Li)' : 
+                             (appState.lang === 'es') ? 'Límite Inferior (Li)' : 
+                             (appState.lang === 'zh') ? '下限 (Li)' : 
+                             (appState.lang === 'hi') ? 'निचली सीमा (Li)' : 'Limite Inferior (Li)'; 
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: n_values,
+                    datasets: [
+                        { label: t.chartYAxis, data: [], borderColor: 'rgba(0, 123, 255, 1)', tension: 0.1 },
+                        { label: lsLabel, data: Ls_values, borderColor: 'rgba(211, 47, 47, 1)', fill: false, borderWidth: 2, pointRadius: 0, borderDash: [5, 5] },
+                        { label: liLabel, data: Li_values, borderColor: 'rgba(46, 125, 50, 1)', fill: false, borderWidth: 2, pointRadius: 0, borderDash: [5, 5] }
+                    ]
+                },
+                options: { scales: { y: { beginAtZero: true, title: { display: true, text: t.chartYAxis } }, x: { title: { display: true, text: t.chartXAxis } } } }
+            });
+        }
+        
+        function updateChart() {
+             if (!chart || !chart.data || !chart.data.datasets || !chart.data.datasets[0]) {
+                 console.error("Tentando atualizar gráfico não inicializado ou inválido.");
+                 return; 
+             }
+            const cumulativeCounts = [];
+            let currentSum = 0;
+            for (let i = 0; i < samplingState.samples.length; i++) {
+                currentSum += samplingState.samples[i];
+                cumulativeCounts.push(currentSum);
+            }
+            chart.data.datasets[0].data = cumulativeCounts;
+            chart.update();
+        }
+
+        document.getElementById('back-to-calculator').addEventListener('click', (e) => { e.preventDefault(); showScreen('calculator-screen'); });
+        document.getElementById('reset-btn').addEventListener('click', initializeSamplingScreen);
+
+	    document.getElementById('back-to-lang-select').addEventListener('click', (e) => {
+    		 e.preventDefault();
+    		 showScreen('language-selection-screen');
+	    });
+
+        showScreen('language-selection-screen');
+    });
+    </script>
+</body>
+</html>
